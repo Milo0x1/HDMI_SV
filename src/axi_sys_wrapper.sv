@@ -2,7 +2,7 @@
 //Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 //--------------------------------------------------------------------------------
 //Tool Version: Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
-//Date        : Sat Dec  5 19:15:41 2026
+//Date        : Sat Dec  5 20:04:21 2026
 //Host        : milo-lap running 64-bit Manjaro Linux
 //Command     : generate_target axi_sys_wrapper.bd
 //Design      : axi_sys_wrapper
@@ -11,7 +11,14 @@
 `timescale 1 ps / 1 ps
 
 module axi_sys_wrapper
-   (S_AXI_BRAM_araddr,
+   (BRAM_VIDEO_addr,
+    BRAM_VIDEO_clk,
+    BRAM_VIDEO_din,
+    BRAM_VIDEO_dout,
+    BRAM_VIDEO_en,
+    BRAM_VIDEO_rst,
+    BRAM_VIDEO_we,
+    S_AXI_BRAM_araddr,
     S_AXI_BRAM_arprot,
     S_AXI_BRAM_arready,
     S_AXI_BRAM_arvalid,
@@ -51,11 +58,18 @@ module axi_sys_wrapper
     UART_txd,
     clk,
     rstn);
-  input [11:0]S_AXI_BRAM_araddr;
+  input [31:0]BRAM_VIDEO_addr;
+  input BRAM_VIDEO_clk;
+  input [31:0]BRAM_VIDEO_din;
+  output [31:0]BRAM_VIDEO_dout;
+  input BRAM_VIDEO_en;
+  input BRAM_VIDEO_rst;
+  input [3:0]BRAM_VIDEO_we;
+  input [17:0]S_AXI_BRAM_araddr;
   input [2:0]S_AXI_BRAM_arprot;
   output S_AXI_BRAM_arready;
   input S_AXI_BRAM_arvalid;
-  input [11:0]S_AXI_BRAM_awaddr;
+  input [17:0]S_AXI_BRAM_awaddr;
   input [2:0]S_AXI_BRAM_awprot;
   output S_AXI_BRAM_awready;
   input S_AXI_BRAM_awvalid;
@@ -92,11 +106,18 @@ module axi_sys_wrapper
   input clk;
   input rstn;
 
-  wire [11:0]S_AXI_BRAM_araddr;
+  wire [31:0]BRAM_VIDEO_addr;
+  wire BRAM_VIDEO_clk;
+  wire [31:0]BRAM_VIDEO_din;
+  wire [31:0]BRAM_VIDEO_dout;
+  wire BRAM_VIDEO_en;
+  wire BRAM_VIDEO_rst;
+  wire [3:0]BRAM_VIDEO_we;
+  wire [17:0]S_AXI_BRAM_araddr;
   wire [2:0]S_AXI_BRAM_arprot;
   wire S_AXI_BRAM_arready;
   wire S_AXI_BRAM_arvalid;
-  wire [11:0]S_AXI_BRAM_awaddr;
+  wire [17:0]S_AXI_BRAM_awaddr;
   wire [2:0]S_AXI_BRAM_awprot;
   wire S_AXI_BRAM_awready;
   wire S_AXI_BRAM_awvalid;
@@ -134,7 +155,14 @@ module axi_sys_wrapper
   wire rstn;
 
   axi_sys axi_sys_i
-       (.S_AXI_BRAM_araddr(S_AXI_BRAM_araddr),
+       (.BRAM_VIDEO_addr(BRAM_VIDEO_addr),
+        .BRAM_VIDEO_clk(BRAM_VIDEO_clk),
+        .BRAM_VIDEO_din(BRAM_VIDEO_din),
+        .BRAM_VIDEO_dout(BRAM_VIDEO_dout),
+        .BRAM_VIDEO_en(BRAM_VIDEO_en),
+        .BRAM_VIDEO_rst(BRAM_VIDEO_rst),
+        .BRAM_VIDEO_we(BRAM_VIDEO_we),
+        .S_AXI_BRAM_araddr(S_AXI_BRAM_araddr),
         .S_AXI_BRAM_arprot(S_AXI_BRAM_arprot),
         .S_AXI_BRAM_arready(S_AXI_BRAM_arready),
         .S_AXI_BRAM_arvalid(S_AXI_BRAM_arvalid),

@@ -4,5 +4,7 @@ create_project hdmi $root/build/vivado -part xc7z020clg484-1 -force
 
 add_files [glob -nocomplain $root/src/*.sv]
 add_files -fileset constrs_1 [glob -nocomplain $root/cst/*.xdc]
+source [file join $root scripts/vivado/axi_sys_bd.tcl]
+generate_target all [get_files axi_sys.bd]
 
 update_compile_order -fileset sources_1
