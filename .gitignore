@@ -1,0 +1,35 @@
+# wszystko generowane przez skrypty
+/build/
+
+# Vivado
+*.jou
+*.log
+*.str
+.Xil/
+*.cache/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.gen/
+*.xpr
+*.bit
+*.ltx
+
+# Gowin
+impl/
+*.gprj
+*.gprj.user
+*.fs
+
+# symulacja
+*.vcd
+*.fst
+*.vvp
+obj_dir/
+
+# edytory / system
+.vscode/
+.idea/
+*.swp
+.DS_Store
