@@ -1,0 +1,197 @@
+// =============================================================================
+// Tang Nano 20K (GW2AR-LV18QN88C8/I7) - master constraints file
+// Uncomment only the lines you need and rename ports to match your top module.
+// Source: Tang_Nano_20K_3921 schematic, LiteX platform, Sipeed examples.
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// System clock - 27 MHz oscillator
+// -----------------------------------------------------------------------------
+//IO_LOC  "clk_27" 4;
+//IO_PORT "clk_27" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+// -----------------------------------------------------------------------------
+// MS5351 programmable clock generator outputs (configured from BL616)
+// -----------------------------------------------------------------------------
+//IO_LOC  "ms5351_clk0" 10;
+//IO_PORT "ms5351_clk0" IO_TYPE=LVCMOS33;
+//IO_LOC  "ms5351_clk1" 11;
+//IO_PORT "ms5351_clk1" IO_TYPE=LVCMOS33;
+//IO_LOC  "ms5351_clk2" 13;  // shared with HSPI_SCLK
+//IO_PORT "ms5351_clk2" IO_TYPE=LVCMOS33;
+
+// -----------------------------------------------------------------------------
+// User buttons S1/S2 (active high)
+// -----------------------------------------------------------------------------
+//IO_LOC  "btn[0]" 88;
+//IO_PORT "btn[0]" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+//IO_LOC  "btn[1]" 87;
+//IO_PORT "btn[1]" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+
+// -----------------------------------------------------------------------------
+// User LEDs (active low)
+// -----------------------------------------------------------------------------
+//IO_LOC  "led[0]" 15;
+//IO_PORT "led[0]" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+//IO_LOC  "led[1]" 16;
+//IO_PORT "led[1]" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+//IO_LOC  "led[2]" 17;
+//IO_PORT "led[2]" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+//IO_LOC  "led[3]" 18;
+//IO_PORT "led[3]" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+//IO_LOC  "led[4]" 19;
+//IO_PORT "led[4]" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+//IO_LOC  "led[5]" 20;
+//IO_PORT "led[5]" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+
+// -----------------------------------------------------------------------------
+// WS2812 RGB LED
+// -----------------------------------------------------------------------------
+//IO_LOC  "ws2812" 79;
+//IO_PORT "ws2812" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+
+// -----------------------------------------------------------------------------
+// UART via onboard BL616 (same USB-C as programming)
+// -----------------------------------------------------------------------------
+//IO_LOC  "uart_tx" 69;
+//IO_PORT "uart_tx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+//IO_LOC  "uart_rx" 70;
+//IO_PORT "uart_rx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+// -----------------------------------------------------------------------------
+// HDMI / DVI TMDS output
+// Declare only the _p port with two pins; drive it through ELVDS_OBUF/TLVDS_OBUF.
+// NOTE: pins 33-40 are shared with RGB LCD G6..G2, R7..R5 (see LCD section).
+// -----------------------------------------------------------------------------
+//IO_LOC  "tmds_clk_p" 33,34;
+//IO_PORT "tmds_clk_p" IO_TYPE=LVCMOS33D PULL_MODE=NONE DRIVE=8;
+//IO_LOC  "tmds_d_p[0]" 35,36;
+//IO_PORT "tmds_d_p[0]" IO_TYPE=LVCMOS33D PULL_MODE=NONE DRIVE=8;
+//IO_LOC  "tmds_d_p[1]" 37,38;
+//IO_PORT "tmds_d_p[1]" IO_TYPE=LVCMOS33D PULL_MODE=NONE DRIVE=8;
+//IO_LOC  "tmds_d_p[2]" 39,40;
+//IO_PORT "tmds_d_p[2]" IO_TYPE=LVCMOS33D PULL_MODE=NONE DRIVE=8;
+
+// -----------------------------------------------------------------------------
+// HDMI DDC / EDID (I2C to the monitor, EEPROM at 0x50)
+// -----------------------------------------------------------------------------
+//IO_LOC  "edid_scl" 53;
+//IO_PORT "edid_scl" IO_TYPE=LVCMOS33 PULL_MODE=UP OPEN_DRAIN=ON;
+//IO_LOC  "edid_sda" 52;
+//IO_PORT "edid_sda" IO_TYPE=LVCMOS33 PULL_MODE=UP OPEN_DRAIN=ON;
+
+// -----------------------------------------------------------------------------
+// Audio - MAX98357A I2S amplifier
+// -----------------------------------------------------------------------------
+//IO_LOC  "pa_en" 51;
+//IO_PORT "pa_en" IO_TYPE=LVCMOS33;
+//IO_LOC  "i2s_din" 54;
+//IO_PORT "i2s_din" IO_TYPE=LVCMOS33;
+//IO_LOC  "i2s_lrck" 55;
+//IO_PORT "i2s_lrck" IO_TYPE=LVCMOS33;
+//IO_LOC  "i2s_bclk" 56;
+//IO_PORT "i2s_bclk" IO_TYPE=LVCMOS33;
+
+// -----------------------------------------------------------------------------
+// microSD card slot (SDIO / SPI mode)
+// SPI mode: clk=83, mosi=cmd=82, miso=d0=84, cs_n=d3=81
+// -----------------------------------------------------------------------------
+//IO_LOC  "sd_clk" 83;
+//IO_PORT "sd_clk" IO_TYPE=LVCMOS33;
+//IO_LOC  "sd_cmd" 82;
+//IO_PORT "sd_cmd" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+//IO_LOC  "sd_dat[0]" 84;
+//IO_PORT "sd_dat[0]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+//IO_LOC  "sd_dat[1]" 85;
+//IO_PORT "sd_dat[1]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+//IO_LOC  "sd_dat[2]" 80;
+//IO_PORT "sd_dat[2]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+//IO_LOC  "sd_dat[3]" 81;
+//IO_PORT "sd_dat[3]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+// -----------------------------------------------------------------------------
+// RGB LCD 40-pin connector (RGB565: R7..R3, G7..G2, B7..B3)
+// NOTE: pins 33-40 are shared with HDMI - use either LCD or HDMI, not both.
+// -----------------------------------------------------------------------------
+//IO_LOC  "lcd_clk" 77;
+//IO_PORT "lcd_clk" IO_TYPE=LVCMOS33;
+//IO_LOC  "lcd_hs" 25;
+//IO_PORT "lcd_hs" IO_TYPE=LVCMOS33;
+//IO_LOC  "lcd_vs" 26;
+//IO_PORT "lcd_vs" IO_TYPE=LVCMOS33;
+//IO_LOC  "lcd_de" 48;
+//IO_PORT "lcd_de" IO_TYPE=LVCMOS33;
+//IO_LOC  "lcd_bl" 49;
+//IO_PORT "lcd_bl" IO_TYPE=LVCMOS33;
+//IO_LOC  "lcd_b[4]" 27;  // B7
+//IO_LOC  "lcd_b[3]" 28;  // B6
+//IO_LOC  "lcd_b[2]" 29;  // B5
+//IO_LOC  "lcd_b[1]" 30;  // B4
+//IO_LOC  "lcd_b[0]" 31;  // B3
+//IO_LOC  "lcd_g[5]" 32;  // G7
+//IO_LOC  "lcd_g[4]" 33;  // G6
+//IO_LOC  "lcd_g[3]" 34;  // G5
+//IO_LOC  "lcd_g[2]" 35;  // G4
+//IO_LOC  "lcd_g[1]" 36;  // G3
+//IO_LOC  "lcd_g[0]" 37;  // G2
+//IO_LOC  "lcd_r[4]" 38;  // R7
+//IO_LOC  "lcd_r[3]" 39;  // R6
+//IO_LOC  "lcd_r[2]" 40;  // R5
+//IO_LOC  "lcd_r[1]" 41;  // R4
+//IO_LOC  "lcd_r[0]" 42;  // R3
+//IO_PORT "lcd_b[4]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_b[3]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_b[2]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_b[1]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_b[0]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_g[5]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_g[4]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_g[3]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_g[2]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_g[1]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_g[0]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_r[4]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_r[3]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_r[2]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_r[1]" IO_TYPE=LVCMOS33;
+//IO_PORT "lcd_r[0]" IO_TYPE=LVCMOS33;
+
+// -----------------------------------------------------------------------------
+// High-speed SPI link to BL616 (USB-to-SPI)
+// -----------------------------------------------------------------------------
+//IO_LOC  "hspi_sclk" 13;
+//IO_PORT "hspi_sclk" IO_TYPE=LVCMOS33;
+//IO_LOC  "hspi_csn" 86;
+//IO_PORT "hspi_csn" IO_TYPE=LVCMOS33;
+//IO_LOC  "hspi_din[0]" 71;
+//IO_PORT "hspi_din[0]" IO_TYPE=LVCMOS33;
+//IO_LOC  "hspi_din[1]" 72;
+//IO_PORT "hspi_din[1]" IO_TYPE=LVCMOS33;
+//IO_LOC  "hspi_din[2]" 73;
+//IO_PORT "hspi_din[2]" IO_TYPE=LVCMOS33;
+//IO_LOC  "hspi_din[3]" 74;
+//IO_PORT "hspi_din[3]" IO_TYPE=LVCMOS33;
+//IO_LOC  "hspi_dir" 75;
+//IO_PORT "hspi_dir" IO_TYPE=LVCMOS33;
+//IO_LOC  "hspi_dat" 76;
+//IO_PORT "hspi_dat" IO_TYPE=LVCMOS33;
+
+// -----------------------------------------------------------------------------
+// External SPI flash (bitstream flash; needs "Use MSPI as regular IO")
+// -----------------------------------------------------------------------------
+//IO_LOC  "flash_clk" 59;
+//IO_PORT "flash_clk" IO_TYPE=LVCMOS33;
+//IO_LOC  "flash_cs_n" 60;
+//IO_PORT "flash_cs_n" IO_TYPE=LVCMOS33;
+//IO_LOC  "flash_mosi" 61;
+//IO_PORT "flash_mosi" IO_TYPE=LVCMOS33;
+//IO_LOC  "flash_miso" 62;
+//IO_PORT "flash_miso" IO_TYPE=LVCMOS33;
+
+// -----------------------------------------------------------------------------
+// SDRAM (64 Mbit, inside the GW2AR package)
+// Do NOT add IO_LOC for it - use the reserved port names
+// O_sdram_clk, O_sdram_cke, O_sdram_cs_n, O_sdram_cas_n, O_sdram_ras_n,
+// O_sdram_wen_n, O_sdram_dqm[3:0], O_sdram_addr[10:0], O_sdram_ba[1:0],
+// IO_sdram_dq[31:0] and the tools place them automatically.
+// -----------------------------------------------------------------------------
