@@ -293,10 +293,14 @@ proc create_root_design { parentCell } {
   set_property -dict [list \
     CONFIG.Enable_B {Use_ENB_Pin} \
     CONFIG.Memory_Type {True_Dual_Port_RAM} \
-    CONFIG.Port_B_Clock {100} \
+    CONFIG.Port_B_Clock {25} \
     CONFIG.Port_B_Enable_Rate {100} \
     CONFIG.Port_B_Write_Rate {50} \
     CONFIG.Use_RSTB_Pin {true} \
+    CONFIG.Register_PortB_Output_of_Memory_Primitives {false} \
+    CONFIG.Register_PortB_Output_of_Memory_Core {false} \
+    CONFIG.Load_Init_File {true} \
+    CONFIG.Coe_File [file normalize $script_folder/../../mem/image.coe] \
   ] $bram
 
 
@@ -316,7 +320,7 @@ proc create_root_design { parentCell } {
   [get_bd_pins uart/s_axi_aresetn]
 
   # Create address segments
-  assign_bd_address -offset 0x00000000 -range 0x00040000 -target_address_space [get_bd_addr_spaces S_AXI_BRAM] [get_bd_addr_segs bram_ctrl/S_AXI/Mem0] -force
+  assign_bd_address -offset 0x00000000 -range 0x00080000 -target_address_space [get_bd_addr_spaces S_AXI_BRAM] [get_bd_addr_segs bram_ctrl/S_AXI/Mem0] -force
   assign_bd_address -offset 0x00000000 -range 0x00001000 -target_address_space [get_bd_addr_spaces S_AXI_UART] [get_bd_addr_segs uart/S_AXI/Reg] -force
 
   # Perform GUI Layout
