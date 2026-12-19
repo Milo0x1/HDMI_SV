@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 // LD0 = locked, LD1 = ADV skonfigurowany, BTNC = reset
 
-module top_zedboard (
+module top (
     input  wire         GCLK,
     input  wire         BTNC,
 
@@ -63,22 +63,27 @@ module top_zedboard (
         else               rstpix_sync <= {rstpix_sync[0], 1'b0};
     wire rst_pix = rstpix_sync[1];
 
-    // Pamiec obrazu
+    // Pamiec obrazu: AXI (port A) + video (port B)
     logic [31:0] mem_byte_addr;
     logic [31:0] mem_rd_data;
     logic        mem_rd_en;
+
+    logic [18:0] bram_addr;
+    logic [31:0] bram_din, bram_dout;
+    logic [3:0]  bram_we;
+    logic        bram_en, bram_clk;
 
     axi_sys_wrapper u_axi_sys (
         .clk                (GCLK),
         .rstn               (~rst_100),
 
-        .BRAM_VIDEO_clk     (clk_pix),
-        .BRAM_VIDEO_rst     (1'b0),
-        .BRAM_VIDEO_en      (mem_rd_en),
-        .BRAM_VIDEO_we      (4'b0000),
-        .BRAM_VIDEO_addr    (mem_byte_addr),
-        .BRAM_VIDEO_din     (32'h0),
-        .BRAM_VIDEO_dout    (mem_rd_data),
+        .BRAM_PORTA_addr    (bram_addr),
+        .BRAM_PORTA_clk     (bram_clk),
+        .BRAM_PORTA_din     (bram_din),
+        .BRAM_PORTA_dout    (bram_dout),
+        .BRAM_PORTA_en      (bram_en),
+        .BRAM_PORTA_rst     (),
+        .BRAM_PORTA_we      (bram_we),
 
         // AXI nieuzywane: valid/ready = 0, reszta niepodlaczona
         .S_AXI_BRAM_arvalid (1'b0),
@@ -92,6 +97,19 @@ module top_zedboard (
         .S_AXI_UART_bready  (1'b0),
         .S_AXI_UART_rready  (1'b0),
         .UART_rxd           (1'b1)  // idle
+    );
+
+    video_ram u_ram (
+        .a_clk  (bram_clk),
+        .a_en   (bram_en),
+        .a_we   (bram_we),
+        .a_addr (32'(bram_addr)),
+        .a_din  (bram_din),
+        .a_dout (bram_dout),
+        .b_clk  (clk_pix),
+        .b_en   (mem_rd_en),
+        .b_addr (mem_byte_addr),
+        .b_dout (mem_rd_data)
     );
 
     // Generator obrazu

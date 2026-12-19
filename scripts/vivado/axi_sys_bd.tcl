@@ -131,7 +131,6 @@ if { $bCheckIPs == 1 } {
    set list_check_ips "\ 
 xilinx.com:ip:axi_uartlite:2.0\
 xilinx.com:ip:axi_bram_ctrl:4.1\
-xilinx.com:ip:blk_mem_gen:8.4\
 "
 
    set list_ips_missing ""
@@ -255,10 +254,11 @@ proc create_root_design { parentCell } {
 
   set UART [ create_bd_intf_port -mode Master -vlnv xilinx.com:interface:uart_rtl:1.0 UART ]
 
-  set BRAM_VIDEO [ create_bd_intf_port -mode Slave -vlnv xilinx.com:interface:bram_rtl:1.0 BRAM_VIDEO ]
+  set BRAM_PORTA [ create_bd_intf_port -mode Master -vlnv xilinx.com:interface:bram_rtl:1.0 BRAM_PORTA ]
   set_property -dict [ list \
    CONFIG.MASTER_TYPE {BRAM_CTRL} \
-   ] $BRAM_VIDEO
+   CONFIG.READ_WRITE_MODE {READ_WRITE} \
+   ] $BRAM_PORTA
 
 
   # Create ports
@@ -288,27 +288,10 @@ proc create_root_design { parentCell } {
   ] $bram_ctrl
 
 
-  # Create instance: bram, and set properties
-  set bram [ create_bd_cell -type ip -vlnv xilinx.com:ip:blk_mem_gen:8.4 bram ]
-  set_property -dict [list \
-    CONFIG.Enable_B {Use_ENB_Pin} \
-    CONFIG.Memory_Type {True_Dual_Port_RAM} \
-    CONFIG.Port_B_Clock {25} \
-    CONFIG.Port_B_Enable_Rate {100} \
-    CONFIG.Port_B_Write_Rate {50} \
-    CONFIG.Use_RSTB_Pin {true} \
-    CONFIG.Register_PortB_Output_of_Memory_Primitives {false} \
-    CONFIG.Register_PortB_Output_of_Memory_Core {false} \
-    CONFIG.Load_Init_File {true} \
-    CONFIG.Coe_File [file normalize $script_folder/../../mem/image.coe] \
-  ] $bram
-
-
   # Create interface connections
-  connect_bd_intf_net -intf_net BRAM_PORTB_0_1 [get_bd_intf_ports BRAM_VIDEO] [get_bd_intf_pins bram/BRAM_PORTB]
   connect_bd_intf_net -intf_net S_AXI_0_1 [get_bd_intf_ports S_AXI_UART] [get_bd_intf_pins uart/S_AXI]
   connect_bd_intf_net -intf_net S_AXI_0_2 [get_bd_intf_ports S_AXI_BRAM] [get_bd_intf_pins bram_ctrl/S_AXI]
-  connect_bd_intf_net -intf_net bram_ctrl_BRAM_PORTA [get_bd_intf_pins bram_ctrl/BRAM_PORTA] [get_bd_intf_pins bram/BRAM_PORTA]
+  connect_bd_intf_net -intf_net bram_ctrl_BRAM_PORTA [get_bd_intf_ports BRAM_PORTA] [get_bd_intf_pins bram_ctrl/BRAM_PORTA]
   connect_bd_intf_net -intf_net uart_UART [get_bd_intf_ports UART] [get_bd_intf_pins uart/UART]
 
   # Create port connections
@@ -322,35 +305,6 @@ proc create_root_design { parentCell } {
   # Create address segments
   assign_bd_address -offset 0x00000000 -range 0x00080000 -target_address_space [get_bd_addr_spaces S_AXI_BRAM] [get_bd_addr_segs bram_ctrl/S_AXI/Mem0] -force
   assign_bd_address -offset 0x00000000 -range 0x00001000 -target_address_space [get_bd_addr_spaces S_AXI_UART] [get_bd_addr_segs uart/S_AXI/Reg] -force
-
-  # Perform GUI Layout
-  regenerate_bd_layout -layout_string {
-   "ActiveEmotionalView":"Default View",
-   "Default View_ScaleFactor":"1.0",
-   "Default View_TopLeft":"-208,-470",
-   "ExpandedHierarchyInLayout":"",
-   "guistr":"# # String gsaved with Nlview 7.8.0 2024-04-26 e1825d835c VDI=44 GEI=38 GUI=JA:21.0 TLS
-#  -string -flagsOSRD
-preplace port S_AXI_UART -pg 1 -lvl 0 -x -30 -y -160 -defaultsOSRD
-preplace port S_AXI_BRAM -pg 1 -lvl 0 -x -30 -y -280 -defaultsOSRD
-preplace port UART -pg 1 -lvl 3 -x 900 -y -150 -defaultsOSRD
-preplace port BRAM_VIDEO -pg 1 -lvl 0 -x -30 -y -370 -defaultsOSRD
-preplace port port-id_clk -pg 1 -lvl 0 -x -30 -y -310 -defaultsOSRD
-preplace port port-id_rstn -pg 1 -lvl 0 -x -30 -y -340 -defaultsOSRD
-preplace inst uart -pg 1 -lvl 2 -x 740 -y -130 -defaultsOSRD
-preplace inst bram_ctrl -pg 1 -lvl 1 -x 370 -y -260 -defaultsOSRD
-preplace inst bram -pg 1 -lvl 2 -x 740 -y -260 -defaultsOSRD
-preplace netloc clk_1 1 0 2 240 -340 510
-preplace netloc rstn_1 1 0 2 230 -350 520J
-preplace netloc S_AXI_0_1 1 0 2 NJ -160 500J
-preplace netloc S_AXI_0_2 1 0 1 N -280
-preplace netloc bram_ctrl_BRAM_PORTA 1 1 1 530J -270n
-preplace netloc uart_UART 1 2 1 860 -150n
-preplace netloc BRAM_PORTB_0_1 1 0 2 NJ -370 540J
-levelinfo -pg 1 -30 370 740 900
-pagesize -pg 1 -db -bbox -sgen -190 -560 1020 160
-"
-}
 
   # Restore current instance
   current_bd_instance $oldCurInst
