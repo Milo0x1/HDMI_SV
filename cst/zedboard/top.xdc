@@ -1,11 +1,13 @@
-## HDMI
+## Zegar
 set_property PACKAGE_PIN Y9 [get_ports GCLK]
 create_clock -period 10.000 -name gclk [get_ports GCLK]
 
+## Przycisk i LED
 set_property PACKAGE_PIN P16 [get_ports BTNC]
 set_property PACKAGE_PIN T22 [get_ports LD0]
 set_property PACKAGE_PIN T21 [get_ports LD1]
 
+## HDMI (ADV7511)
 set_property PACKAGE_PIN W18 [get_ports HD_CLK]
 set_property PACKAGE_PIN U16 [get_ports HD_DE]
 set_property PACKAGE_PIN V17 [get_ports HD_HSYNC]
@@ -30,19 +32,13 @@ set_property PACKAGE_PIN V15  [get_ports {HD_D[12]}]
 set_property PACKAGE_PIN U17  [get_ports {HD_D[13]}]
 set_property PACKAGE_PIN V14  [get_ports {HD_D[14]}]
 set_property PACKAGE_PIN V13  [get_ports {HD_D[15]}]
-# Note that the bank voltage for IO Bank 33 is fixed to 3.3V on ZedBoard. 
-set_property IOSTANDARD LVCMOS33 [get_ports -of_objects [get_iobanks 33]];
 
-# Set the bank voltage for IO Bank 34 to 1.8V by default.
-# set_property IOSTANDARD LVCMOS33 [get_ports -of_objects [get_iobanks 34]];
-# set_property IOSTANDARD LVCMOS25 [get_ports -of_objects [get_iobanks 34]];
-set_property IOSTANDARD LVCMOS18 [get_ports -of_objects [get_iobanks 34]];
+## IOSTANDARD
+# Bank 13 (GCLK) i bank 33 (HDMI, LED) maja na stale 3.3V
+set_property IOSTANDARD LVCMOS33 [get_ports {GCLK LD0 LD1 HD_CLK HD_DE HD_HSYNC HD_VSYNC HD_INT HD_SCL HD_SDA HD_D[*]}]
+# Bank 34 (BTNC) na VADJ; przy zworce 2.5V zmien na LVCMOS25
+set_property IOSTANDARD LVCMOS18 [get_ports BTNC]
 
-# Set the bank voltage for IO Bank 35 to 1.8V by default.
-# set_property IOSTANDARD LVCMOS33 [get_ports -of_objects [get_iobanks 35]];
-# set_property IOSTANDARD LVCMOS25 [get_ports -of_objects [get_iobanks 35]];
-set_property IOSTANDARD LVCMOS18 [get_ports -of_objects [get_iobanks 35]];
-
-# Note that the bank voltage for IO Bank 13 is fixed to 3.3V on ZedBoard. 
-set_property IOSTANDARD LVCMOS33 [get_ports -of_objects [get_iobanks 13]];
-less build/vivado/hdmi.runs/impl_1/top_timing_summary_routed.rpt
+## Domeny zegarowe
+# gclk i clk_pix z MMCM sa asynchroniczne (przejscia ida przez synchronizatory)
+set_clock_groups -asynchronous -group [get_clocks gclk] -group [get_clocks clk_mmcm]
