@@ -1,150 +1,256 @@
 `timescale 1ns / 1ps
-module trans_conf #(parameter int initial_delay_value = 5)(
+
+module trans_conf #(
+    parameter int initial_delay_value = 5,
+    parameter int unsigned TIMEOUT_CYCLES = 25_000_000
+) (
     input  logic clk,
     input  logic rst,
-
     output logic done,
     output logic error,
-
     inout  wire  sda,
-    inout  wire  scl
+    inout  wire  scl,
+
+    output logic [11:0] width,
+    output logic [11:0] height,
+    output logic        edid_valid
 );
-    logic busy;
-    logic last_transaction;
-    logic wvalid;
-    logic rw;
 
+    localparam logic [6:0] MAIN_ADDR = 7'h39;
+    localparam logic [6:0] EDID_ADDR = 7'h3F;
+    localparam logic [5:0] LAST_CFG  = 6'd42;
+    localparam int DW = initial_delay_value > 0 ? $clog2(initial_delay_value+1) : 1;
+    localparam int TW = TIMEOUT_CYCLES > 1 ? $clog2(TIMEOUT_CYCLES) : 1;
+    localparam logic [TW-1:0] TIMEOUT_LAST = TW'(TIMEOUT_CYCLES - 1);
+
+    typedef enum logic [3:0] {
+        InitialDelay, StartTransaction, WaitForEndTransaction,
+        CheckEDID, WaitEDID, ReadEDID, WaitReadEDID, DecodeEDID, Stop
+    } state_t;
+    state_t state;
+
+    logic [DW-1:0] delay_count;
+    logic [TW-1:0] elapsed;
+    logic [5:0] transaction_counter;
+    logic [6:0] edid_counter;
+    logic [15:0] cfg_word;
     logic [6:0] slave_addr;
-    logic [7:0] reg_addr;
-    logic [7:0] wdata;
-    logic [7:0] rdata;
-
-    logic rvalid;
-    logic i2c_error;
-
-    localparam int bc = $clog2(initial_delay_value + 1);
-    logic [bc-1:0] initial_delay_counter;
-    enum logic [1:0] {InitialDelay, StartTransaction, WaitForEndTransaction, Stop} state;
-
-    localparam int TRANSACTION_COUNT = 43;
-    logic [$clog2(TRANSACTION_COUNT)-1:0] transaction_counter;
+    logic [7:0] reg_addr, wdata, rdata;
+    logic wvalid, rw, rvalid, busy, i2c_error;
 
     always_comb begin
         case (transaction_counter)
-            // --- zasilanie i HPD ---
-            6'd0:  {reg_addr, wdata} = {8'hD6, 8'hC0};
-            6'd1:  {reg_addr, wdata} = {8'h41, 8'h10};
 
-            // --- rejestry "fixed": wymagane wartosci po kazdym wlaczeniu ---
-            6'd2:  {reg_addr, wdata} = {8'h98, 8'h03};
-            6'd3:  {reg_addr, wdata} = {8'h9A, 8'hE0};
-            6'd4:  {reg_addr, wdata} = {8'h9C, 8'h30};
-            6'd5:  {reg_addr, wdata} = {8'h9D, 8'h61};
-            6'd6:  {reg_addr, wdata} = {8'hA2, 8'hA4};
-            6'd7:  {reg_addr, wdata} = {8'hA3, 8'hA4};
-            6'd8:  {reg_addr, wdata} = {8'hE0, 8'hD0};
-            6'd9:  {reg_addr, wdata} = {8'hF9, 8'h00};
-            6'd10: {reg_addr, wdata} = {8'h55, 8'h02}; // jak w sterowniku Linuksa
+            6'd0:  cfg_word = 16'hD6_C0;
+            6'd1:  cfg_word = 16'h41_10;
 
-            // --- format wejscia ---
-            6'd11: {reg_addr, wdata} = {8'h15, 8'h01};
-            6'd12: {reg_addr, wdata} = {8'h16, 8'h38};
-            6'd13: {reg_addr, wdata} = {8'h17, 8'h00};
-            6'd14: {reg_addr, wdata} = {8'h48, 8'h08};
-            6'd15: {reg_addr, wdata} = {8'hBA, 8'h60};
-            6'd16: {reg_addr, wdata} = {8'hD0, 8'h0C};
+            6'd2:  cfg_word = 16'h98_03;
+            6'd3:  cfg_word = 16'h9A_E0;
+            6'd4:  cfg_word = 16'h9C_30;
+            6'd5:  cfg_word = 16'h9D_61;
+            6'd6:  cfg_word = 16'hA2_A4;
+            6'd7:  cfg_word = 16'hA3_A4;
+            6'd8:  cfg_word = 16'hE0_D0;
+            6'd9:  cfg_word = 16'hF9_00;
+            6'd10: cfg_word = 16'h55_02;
 
-            // --- CSC YCbCr (BT.709, zakres 16-235) -> RGB ---
-            6'd17: {reg_addr, wdata} = {8'h1A, 8'h24};
-            6'd18: {reg_addr, wdata} = {8'h18, 8'hC7}; // A1 = 0x0734
-            6'd19: {reg_addr, wdata} = {8'h19, 8'h34};
-            6'd20: {reg_addr, wdata} = {8'h1B, 8'hAD};
-            6'd21: {reg_addr, wdata} = {8'h1C, 8'h00}; // A3 = 0x0000
-            6'd22: {reg_addr, wdata} = {8'h1D, 8'h00};
-            6'd23: {reg_addr, wdata} = {8'h1E, 8'h1C}; // A4 = 0x1C1B
-            6'd24: {reg_addr, wdata} = {8'h1F, 8'h1B};
-            6'd25: {reg_addr, wdata} = {8'h20, 8'h1D}; // B1 = 0x1DDC
-            6'd26: {reg_addr, wdata} = {8'h21, 8'hDC};
-            6'd27: {reg_addr, wdata} = {8'h22, 8'h04}; // B2 = 0x04AD
-            6'd28: {reg_addr, wdata} = {8'h23, 8'hAD};
-            6'd29: {reg_addr, wdata} = {8'h24, 8'h1F}; // B3 = 0x1F24
-            6'd30: {reg_addr, wdata} = {8'h25, 8'h24};
-            6'd31: {reg_addr, wdata} = {8'h26, 8'h01}; // B4 = 0x0135
-            6'd32: {reg_addr, wdata} = {8'h27, 8'h35};
-            6'd33: {reg_addr, wdata} = {8'h28, 8'h00}; // C1 = 0x0000
-            6'd34: {reg_addr, wdata} = {8'h29, 8'h00};
-            6'd35: {reg_addr, wdata} = {8'h2A, 8'h04}; // C2 = 0x04AD
-            6'd36: {reg_addr, wdata} = {8'h2B, 8'hAD};
-            6'd37: {reg_addr, wdata} = {8'h2C, 8'h08}; // C3 = 0x087C
-            6'd38: {reg_addr, wdata} = {8'h2D, 8'h7C};
-            6'd39: {reg_addr, wdata} = {8'h2E, 8'h1B}; // C4 = 0x1B77
-            6'd40: {reg_addr, wdata} = {8'h2F, 8'h77};
-            6'd41: {reg_addr, wdata} = {8'h1A, 8'h04};
+            6'd11: cfg_word = 16'h15_01;
+            6'd12: cfg_word = 16'h16_38;
+            6'd13: cfg_word = 16'h17_00;
+            6'd14: cfg_word = 16'h48_08;
+            6'd15: cfg_word = 16'hBA_60;
+            6'd16: cfg_word = 16'hD0_0C;
 
-            // --- tryb wyjscia ---
-            6'd42: {reg_addr, wdata} = {8'hAF, 8'h14};
+            6'd17: cfg_word = 16'h1A_24;
+            6'd18: cfg_word = 16'h18_C7;
+            6'd19: cfg_word = 16'h19_34;
+            6'd20: cfg_word = 16'h1B_AD;
+            6'd21: cfg_word = 16'h1C_00;
+            6'd22: cfg_word = 16'h1D_00;
+            6'd23: cfg_word = 16'h1E_1C;
+            6'd24: cfg_word = 16'h1F_1B;
+            6'd25: cfg_word = 16'h20_1D;
+            6'd26: cfg_word = 16'h21_DC;
+            6'd27: cfg_word = 16'h22_04;
+            6'd28: cfg_word = 16'h23_AD;
+            6'd29: cfg_word = 16'h24_1F;
+            6'd30: cfg_word = 16'h25_24;
+            6'd31: cfg_word = 16'h26_01;
+            6'd32: cfg_word = 16'h27_35;
+            6'd33: cfg_word = 16'h28_00;
+            6'd34: cfg_word = 16'h29_00;
+            6'd35: cfg_word = 16'h2A_04;
+            6'd36: cfg_word = 16'h2B_AD;
+            6'd37: cfg_word = 16'h2C_08;
+            6'd38: cfg_word = 16'h2D_7C;
+            6'd39: cfg_word = 16'h2E_1B;
+            6'd40: cfg_word = 16'h2F_77;
 
-            default: {reg_addr, wdata} = {8'hAF, 8'h14};
+            6'd41: cfg_word = 16'h1A_04;
+            6'd42: cfg_word = 16'hAF_14;
+            default: cfg_word = 16'h0000;
         endcase
     end
 
-    assign last_transaction = (transaction_counter == TRANSACTION_COUNT - 1);
+    always_comb begin
+        slave_addr = MAIN_ADDR;
+        reg_addr   = cfg_word[15:8];
+        wdata      = cfg_word[7:0];
+        rw         = 1'b0;
+        case (state)
+            CheckEDID, WaitEDID: begin
+                rw       = 1'b1;
+                reg_addr = 8'h96;
+            end
+            ReadEDID, WaitReadEDID: begin
+                rw         = 1'b1;
+                slave_addr = EDID_ADDR;
+                reg_addr   = {1'b0, edid_counter};
+            end
+            default: ;
+        endcase
+    end
 
-    assign slave_addr = 7'h39;
-    assign rw         = 1'b0;
-    assign wvalid     = (state == StartTransaction);
-    assign done       = (state == Stop);
+    wire timed_out = (elapsed == TIMEOUT_LAST);
+    assign wvalid = !rst && !busy && !timed_out &&
+                    (state == StartTransaction || state == CheckEDID || state == ReadEDID);
 
     i2c_master master_inst (
-        .clk        (clk),
-        .rst        (rst),
-        .wvalid     (wvalid),
-        .rw         (rw),
-        .slave_addr (slave_addr),
-        .reg_addr   (reg_addr),
-        .wdata      (wdata),
-        .rdata      (rdata),
-        .rvalid     (rvalid),
-        .busy       (busy),
-        .error      (i2c_error),
-        .sda        (sda),
-        .scl        (scl)
+        .clk(clk), .rst(rst), .wvalid(wvalid), .rw(rw),
+        .slave_addr(slave_addr), .reg_addr(reg_addr), .wdata(wdata),
+        .rdata(rdata), .rvalid(rvalid), .busy(busy), .error(i2c_error),
+        .sda(sda), .scl(scl)
     );
 
-    always_ff @(posedge clk, posedge rst) begin
+    logic [7:0] received_data;
+    logic have_data;
+    always_ff @(posedge clk or posedge rst) begin
         if (rst) begin
-            state <= InitialDelay;
-            initial_delay_counter <= bc'(initial_delay_value);
-            transaction_counter <= '0;
-            error <= 1'b0;
+            received_data <= '0;
+            have_data     <= 1'b0;
+        end else if (wvalid) begin
+            have_data <= 1'b0;
+        end else if (rvalid) begin
+            received_data <= rdata;
+            have_data     <= 1'b1;
         end
-        else begin
-            case (state)
-                InitialDelay: begin
-                    if (initial_delay_counter != 0)
-                        initial_delay_counter <= initial_delay_counter - 1'b1;
-                    else
-                        state <= StartTransaction;
-                end
-                StartTransaction: begin
-                    state <= WaitForEndTransaction;
-                end
-                WaitForEndTransaction: begin
-                    if (!busy) begin
-                        if (i2c_error)
-                            error <= 1'b1;
-                        if (last_transaction)
-                            state <= Stop;
-                        else begin
+    end
+    wire [7:0] data_byte = rvalid ? rdata : received_data;
+    wire read_failed = i2c_error || !(have_data || rvalid);
+
+    logic [7:0] checksum;
+    logic header_ok, version_ok, rev14, preferred, interlaced;
+    logic [11:0] width_q, height_q;
+    logic has_timing;
+    wire valid_dtd = header_ok && version_ok && (rev14 || preferred) &&
+                     (checksum == 8'h00) && !interlaced && has_timing &&
+                     (width_q != 0) && (height_q != 0);
+
+    always_ff @(posedge clk or posedge rst) begin
+        if (rst) begin
+            checksum   <= '0;
+            header_ok  <= 1'b1;
+            version_ok <= 1'b0;
+            rev14      <= 1'b0;
+            preferred  <= 1'b0;
+            interlaced <= 1'b0;
+            width_q    <= '0;
+            height_q   <= '0;
+            has_timing <= 1'b0;
+        end else if (state == WaitReadEDID && !busy && !read_failed && !timed_out) begin
+            checksum <= checksum + data_byte;
+            case (edid_counter)
+                0,7:         if (data_byte != 8'h00) header_ok <= 1'b0;
+                1,2,3,4,5,6: if (data_byte != 8'hFF) header_ok <= 1'b0;
+                18: version_ok <= (data_byte == 8'd1);
+                19: rev14      <= (data_byte >= 8'd4);
+                24: preferred  <= data_byte[1];
+                54,55: if (data_byte != 0) has_timing <= 1'b1;
+                56: width_q[7:0]   <= data_byte;
+                58: width_q[11:8]  <= data_byte[7:4];
+                59: height_q[7:0]  <= data_byte;
+                61: height_q[11:8] <= data_byte[7:4];
+                71: interlaced <= data_byte[7];
+                default: ;
+            endcase
+        end
+    end
+
+    always_ff @(posedge clk or posedge rst) begin
+        if (rst) begin
+            state               <= InitialDelay;
+            delay_count         <= DW'(initial_delay_value);
+            elapsed             <= '0;
+            transaction_counter <= '0;
+            edid_counter        <= '0;
+            done                <= 1'b0;
+            error               <= 1'b0;
+            edid_valid          <= 1'b0;
+            width               <= '0;
+            height              <= '0;
+        end else if (state == InitialDelay) begin
+            if (delay_count != 0)
+                delay_count <= delay_count - 1'b1;
+            else
+                state <= StartTransaction;
+        end else if (state != Stop) begin
+            if (timed_out) begin
+                if (!done) error <= 1'b1;
+                state <= Stop;
+            end else begin
+                elapsed <= elapsed + 1'b1;
+                case (state)
+                    StartTransaction: if (wvalid) state <= WaitForEndTransaction;
+
+                    WaitForEndTransaction: if (!busy) begin
+                        if (i2c_error) error <= 1'b1;
+                        if (transaction_counter == LAST_CFG) begin
+                            done    <= 1'b1;
+                            elapsed <= '0;
+                            if (error || i2c_error) state <= Stop;
+                            else state <= CheckEDID;
+                        end else begin
                             transaction_counter <= transaction_counter + 1'b1;
                             state <= StartTransaction;
                         end
                     end
-                end
-                Stop: begin
-                end
-                default: state <= InitialDelay;
-            endcase
+
+                    CheckEDID: if (wvalid) state <= WaitEDID;
+
+                    WaitEDID: if (!busy) begin
+                        if (read_failed) state <= Stop;
+                        else if (data_byte[2]) state <= ReadEDID;
+                        else state <= CheckEDID;
+                    end
+
+                    ReadEDID: if (wvalid) state <= WaitReadEDID;
+
+                    WaitReadEDID: if (!busy) begin
+                        if (read_failed) begin
+                            state <= Stop;
+                        end else if (edid_counter == 7'd127) begin
+                            state <= DecodeEDID;
+                        end else begin
+                            edid_counter <= edid_counter + 1'b1;
+                            state <= ReadEDID;
+                        end
+                    end
+
+                    DecodeEDID: begin
+                        if (valid_dtd) begin
+                            width      <= width_q;
+                            height     <= height_q;
+                            edid_valid <= 1'b1;
+                        end
+                        state <= Stop;
+                    end
+
+                    default: begin
+                        error      <= 1'b1;
+                        state      <= Stop;
+                    end
+                endcase
+            end
         end
     end
 endmodule
