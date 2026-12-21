@@ -1,9 +1,10 @@
 `timescale 1ns / 1ps
-// LD0 = locked, LD1 = ADV skonfigurowany, BTNC = reset
+// LD0 = locked, LD1 = ADV skonfigurowany, BTNC = reset, UART_rxd = Pmod JA1
 
 module top (
     input  wire         GCLK,
     input  wire         BTNC,
+    input  wire         UART_rxd,
 
     output logic        LD0,
     output logic        LD1,
@@ -68,6 +69,21 @@ module top (
         else               rstpix_sync <= {rstpix_sync[0], 1'b0};
     wire rst_pix = rstpix_sync[1];
 
+    // Sterowanie z UART: master AXI-Lite (UART -> komenda -> zapis BRAM)
+    logic [15:0] u_araddr;
+    logic [31:0] u_rdata, b_awaddr, b_wdata;
+    logic        u_arvalid, u_arready, u_rvalid, u_rready;
+    logic        b_awvalid, b_awready, b_wvalid, b_wready, b_bvalid, b_bready;
+
+    cmd u_cmd (
+        .clk (GCLK), .rst (rst_100),
+        .uart_araddr (u_araddr),  .uart_arvalid (u_arvalid), .uart_arready (u_arready),
+        .uart_rdata  (u_rdata),   .uart_rvalid  (u_rvalid),  .uart_rready  (u_rready),
+        .bram_awaddr (b_awaddr),  .bram_awvalid (b_awvalid), .bram_awready (b_awready),
+        .bram_wdata  (b_wdata),   .bram_wvalid  (b_wvalid),  .bram_wready  (b_wready),
+        .bram_bvalid (b_bvalid),  .bram_bready  (b_bready)
+    );
+
     // Pamiec obrazu: AXI (port A) + video (port B)
     logic [31:0] mem_byte_addr;
     logic [31:0] mem_rd_data;
@@ -90,18 +106,32 @@ module top (
         .BRAM_PORTA_rst     (),
         .BRAM_PORTA_we      (bram_we),
 
-        // AXI nieuzywane: valid/ready = 0, reszta niepodlaczona
-        .S_AXI_BRAM_arvalid (1'b0),
-        .S_AXI_BRAM_awvalid (1'b0),
-        .S_AXI_BRAM_wvalid  (1'b0),
-        .S_AXI_BRAM_bready  (1'b0),
-        .S_AXI_BRAM_rready  (1'b0),
-        .S_AXI_UART_arvalid (1'b0),
+        // UART: tylko odczyt
+        .S_AXI_UART_araddr  (u_araddr),
+        .S_AXI_UART_arvalid (u_arvalid),
+        .S_AXI_UART_arready (u_arready),
+        .S_AXI_UART_rdata   (u_rdata),
+        .S_AXI_UART_rvalid  (u_rvalid),
+        .S_AXI_UART_rready  (u_rready),
         .S_AXI_UART_awvalid (1'b0),
         .S_AXI_UART_wvalid  (1'b0),
         .S_AXI_UART_bready  (1'b0),
-        .S_AXI_UART_rready  (1'b0),
-        .UART_rxd           (1'b1)  // idle
+
+        // BRAM: tylko zapis
+        .S_AXI_BRAM_awaddr  (b_awaddr),
+        .S_AXI_BRAM_awprot  (3'b000),
+        .S_AXI_BRAM_awvalid (b_awvalid),
+        .S_AXI_BRAM_awready (b_awready),
+        .S_AXI_BRAM_wdata   (b_wdata),
+        .S_AXI_BRAM_wstrb   (4'hF),
+        .S_AXI_BRAM_wvalid  (b_wvalid),
+        .S_AXI_BRAM_wready  (b_wready),
+        .S_AXI_BRAM_bvalid  (b_bvalid),
+        .S_AXI_BRAM_bready  (b_bready),
+        .S_AXI_BRAM_arvalid (1'b0),
+        .S_AXI_BRAM_rready  (1'b0),
+
+        .UART_rxd           (UART_rxd)
     );
 
     video_ram u_ram (
@@ -148,7 +178,7 @@ module top (
         hd_vs_q <= vid_vs;
     end
 
-    assign HD_D = {hd_d_q[7:0], hd_d_q[15:8]};
+    assign HD_D     = {hd_d_q[7:0], hd_d_q[15:8]};
     assign HD_DE    = hd_de_q;
     assign HD_HSYNC = hd_hs_q;
     assign HD_VSYNC = hd_vs_q;
