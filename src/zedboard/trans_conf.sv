@@ -2,7 +2,7 @@
 
 module trans_conf #(
     parameter int initial_delay_value = 5,
-    parameter int unsigned TIMEOUT_CYCLES = 25_000_000
+    parameter int unsigned TIMEOUT_CYCLES = 100_000_000
 ) (
     input  logic clk,
     input  logic rst,
@@ -40,7 +40,6 @@ module trans_conf #(
 
     always_comb begin
         case (transaction_counter)
-
             6'd0:  cfg_word = 16'hD6_C0;
             6'd1:  cfg_word = 16'h41_10;
 
@@ -85,8 +84,8 @@ module trans_conf #(
             6'd38: cfg_word = 16'h2D_7C;
             6'd39: cfg_word = 16'h2E_1B;
             6'd40: cfg_word = 16'h2F_77;
-
             6'd41: cfg_word = 16'h1A_04;
+
             6'd42: cfg_word = 16'hAF_14;
             default: cfg_word = 16'h0000;
         endcase
@@ -98,6 +97,7 @@ module trans_conf #(
         wdata      = cfg_word[7:0];
         rw         = 1'b0;
         case (state)
+            // ADV7511 sam pobiera EDID z monitora. Bit 2 rejestru 0x96 sygnalizuje gotowosc bufora.
             CheckEDID, WaitEDID: begin
                 rw       = 1'b1;
                 reg_addr = 8'h96;
@@ -112,6 +112,7 @@ module trans_conf #(
     end
 
     wire timed_out = (elapsed == TIMEOUT_LAST);
+    // wvalid uruchamia takze odczyt. Kierunek transakcji wybiera rw.
     assign wvalid = !rst && !busy && !timed_out &&
                     (state == StartTransaction || state == CheckEDID || state == ReadEDID);
 
@@ -122,6 +123,7 @@ module trans_conf #(
         .sda(sda), .scl(scl)
     );
 
+    // rvalid pojawia sie przed koncem NACK i STOP. Zachowujemy bajt do chwili, gdy busy opadnie.
     logic [7:0] received_data;
     logic have_data;
     always_ff @(posedge clk or posedge rst) begin
@@ -142,6 +144,7 @@ module trans_conf #(
     logic header_ok, version_ok, rev14, preferred, interlaced;
     logic [11:0] width_q, height_q;
     logic has_timing;
+    // W EDID 1.4 pierwszy DTD opisuje tryb preferowany. W starszych wersjach sprawdzamy bit 1 bajtu 24.
     wire valid_dtd = header_ok && version_ok && (rev14 || preferred) &&
                      (checksum == 8'h00) && !interlaced && has_timing &&
                      (width_q != 0) && (height_q != 0);
@@ -165,7 +168,9 @@ module trans_conf #(
                 18: version_ok <= (data_byte == 8'd1);
                 19: rev14      <= (data_byte >= 8'd4);
                 24: preferred  <= data_byte[1];
+                // Zerowy zegar w bajtach 54 i 55 oznacza, ze deskryptor nie opisuje trybu wideo.
                 54,55: if (data_byte != 0) has_timing <= 1'b1;
+                // Starsze 4 bity wymiarow sa w bitach [7:4] bajtow 58 i 61. Bity [3:0] koduja wygaszanie.
                 56: width_q[7:0]   <= data_byte;
                 58: width_q[11:8]  <= data_byte[7:4];
                 59: height_q[7:0]  <= data_byte;
@@ -205,6 +210,7 @@ module trans_conf #(
                     WaitForEndTransaction: if (!busy) begin
                         if (i2c_error) error <= 1'b1;
                         if (transaction_counter == LAST_CFG) begin
+                            // done zwalnia reset generatora obrazu. Rozdzielczosc jest gotowa dopiero przy edid_valid.
                             done    <= 1'b1;
                             elapsed <= '0;
                             if (error || i2c_error) state <= Stop;
@@ -236,6 +242,7 @@ module trans_conf #(
                         end
                     end
 
+                    // Dopiero w tym takcie suma modulo 256 uwzglednia ostatni bajt bloku EDID.
                     DecodeEDID: begin
                         if (valid_dtd) begin
                             width      <= width_q;
