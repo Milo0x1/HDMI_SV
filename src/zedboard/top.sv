@@ -43,18 +43,23 @@ module top (
 
     // Konfiguracja ADV7511
     logic cfg_done, cfg_error;
-
+    logic [11:0] width, height;
+    logic edid_valid;
+    
     trans_conf #(
-        .initial_delay_value (2_000_000) // 20 ms
+        .initial_delay_value (2_000_000),
+        .TIMEOUT_CYCLES      (25_000_000)
     ) u_conf (
-        .clk   (GCLK),
-        .rst   (rst_100),
-        .done  (cfg_done),
-        .error (cfg_error),
-        .sda   (HD_SDA),
-        .scl   (HD_SCL)
+        .clk        (GCLK),
+        .rst        (rst_100),
+        .done       (cfg_done),
+        .error      (cfg_error),
+        .sda        (HD_SDA),
+        .scl        (HD_SCL),
+        .width      (width),
+        .height     (height),
+        .edid_valid (edid_valid)
     );
-
     // Reset w domenie pikseli
     wire rst_pix_async = BTNC | ~locked | ~cfg_done;
     (* ASYNC_REG = "TRUE" *) logic [1:0] rstpix_sync = 2'b11;
@@ -150,6 +155,5 @@ module top (
 
     // Diody
     assign LD0 = locked;
-    assign LD1 = cfg_done & ~cfg_error;
-
+    assign LD1 = edid_valid;
 endmodule
