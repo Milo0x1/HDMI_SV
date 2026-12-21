@@ -143,7 +143,7 @@ module top (
         hd_vs_q <= vid_vs;
     end
 
-    assign HD_D     = hd_d_q;
+    assign HD_D = {hd_d_q[7:0], hd_d_q[15:8]};
     assign HD_DE    = hd_de_q;
     assign HD_HSYNC = hd_hs_q;
     assign HD_VSYNC = hd_vs_q;
