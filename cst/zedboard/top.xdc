@@ -33,6 +33,11 @@ set_property PACKAGE_PIN U17  [get_ports {HD_D[13]}]
 set_property PACKAGE_PIN V14  [get_ports {HD_D[14]}]
 set_property PACKAGE_PIN V13  [get_ports {HD_D[15]}]
 
+
+set_property -dict {PACKAGE_PIN AA9 IOSTANDARD LVCMOS33 PULLUP true} [get_ports UART_rxd]  ;# JA3
+
+
+
 ## IOSTANDARD
 # Bank 13 (GCLK) i bank 33 (HDMI, LED) maja na stale 3.3V
 set_property IOSTANDARD LVCMOS33 [get_ports {GCLK LD0 LD1 HD_CLK HD_DE HD_HSYNC HD_VSYNC HD_INT HD_SCL HD_SDA HD_D[*]}]
